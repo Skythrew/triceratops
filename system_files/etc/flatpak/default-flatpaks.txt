@@ -1,0 +1,8 @@
+com.mattjakeman.ExtensionManager
+org.mozilla.firefox
+org.mozilla.thunderbird
+org.libreoffice.LibreOffice
+com.belmoussaoui.Decoder
+com.github.huluti.Curtail
+io.github.shonebinu.Defuse
+org.gnome.meld
