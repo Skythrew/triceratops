@@ -2,6 +2,15 @@
 
 set -ouex pipefail
 
+BJNP_VERSION="2.0.3"
+BJNP_URL="https://sourceforge.net/projects/cups-bjnp/files/cups-bjnp/${BJNP_VERSION}/cups-bjnp-${BJNP_VERSION}.tar.gz/download"
+WORKDIR="$(mktemp -d)"
+
+cleanup() {
+    rm -rf "${WORKDIR}"
+}
+trap cleanup EXIT
+
 # Copy the contents of system_files/ of the git repo to /
 cp -avf "/ctx/system_files"/. /
 
@@ -70,3 +79,27 @@ echo 'L+ "/var/opt/Mullvad VPN" - - - - "/usr/lib/opt/Mullvad VPN"' \
   > /usr/lib/tmpfiles.d/mullvad-opt.conf
 
 systemctl enable mullvad-daemon.service
+
+# CUPS BJNP
+
+dnf -y install --setopt=install_weak_deps=False gcc make cups-devel curl tar
+curl -fL "${BJNP_URL}" -o "${WORKDIR}/cups-bjnp.tar.gz"
+tar -xzf "${WORKDIR}/cups-bjnp.tar.gz" -C "${WORKDIR}"
+
+pushd "${WORKDIR}/cups-bjnp-${BJNP_VERSION}" > /dev/null
+./configure --with-cupsbackenddir=/usr/lib/cups/backend --disable-Werror --prefix='/usr'
+make -j"$(nproc)"
+make install
+popd > /dev/null
+
+chmod 0755 /usr/lib/cups/backend/bjnp
+
+dnf -y remove gcc make cups-devel
+dnf -y autoremove
+
+systemctl enable cups firewalld
+firewall-offline-cmd --zone=public --add-port=8611/tcp --add-port=8611/udp
+
+# Final cleanup
+dnf clean all
+rm -rf /var/cache/dnf /var/cache/libdnf5
